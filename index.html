@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fuse Box Puzzle</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a wordless escape-room prop, an old computer humming in a dark room
+   IDEA a 1980s beige CRT terminal with a green phosphor screen showing the circuit
+   PICTURE the live circuit drawn in glowing phosphor lines on a curved black screen
+   COLOUR putty-beige plastic case, black glass, phosphor green (dim / bright), amber power lamp
+   TYPE VT323 for every digit; no words on the page
+   LAYOUT one centred monitor; screen on top, key row on the chin below; on a phone it fills the width */
+:root{color-scheme:dark;--bg:#16130f;--ph:#5dff8f;--ph2:#1f8a45;--ph3:#0d3a1d;--glass:#020c05;--case:#d6cbb0;--case2:#b9ad8f;--case3:#8d8165;--amber:#ffb23e}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(110% 70% at 50% 0%,#2a241c,var(--bg));color:var(--ph);font:16px/1.5 system-ui,sans-serif;overflow-x:clip;padding:18px max(4vw,16px,env(safe-area-inset-right,0px)) 40px max(4vw,16px,env(safe-area-inset-left,0px))}
+.mon{position:relative;max-width:1040px;min-width:min(100%,340px);margin:0 auto;border-radius:26px 26px 18px 18px;padding:22px 22px 0;background:linear-gradient(170deg,#e4dac1,var(--case) 30%,var(--case2) 100%);box-shadow:inset 0 2px 0 #f6efdc,inset 0 -3px 0 var(--case3),inset 3px 0 0 #ebe2cb,inset -3px 0 0 #a99c7c,0 24px 50px #000c}
+.bezel{position:relative;border-radius:22px;padding:16px;background:linear-gradient(#a99d80,#c7bb9e 12%,#cfc4a8 88%,#e2d8bf);box-shadow:inset 0 3px 8px #5e5440,inset 0 -2px 2px #f2ead6}
+.screen{position:relative;aspect-ratio:1/1;border-radius:18px/22px;background:radial-gradient(130% 120% at 50% 45%,#06200f,var(--glass) 70%);box-shadow:inset 0 0 40px #000,inset 0 0 6px #000,0 0 0 3px #1a1712;overflow:hidden}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:repeating-linear-gradient(#0000 0 2px,#00000038 2px 3px),radial-gradient(120% 110% at 50% 40%,#0000 60%,#000a 100%),linear-gradient(160deg,#ffffff10,#0000 35%)}
+.board{position:absolute;inset:0;overflow:auto;padding:6px}
+.board svg{display:block;width:100%;height:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.vault{position:absolute;inset:0;display:none;align-items:center;padding:14px 10px}
+.vault.show{display:flex}
+.vault svg{display:block;width:100%;height:auto}
+.chin{display:flex;align-items:center;gap:12px;padding:16px 6px 18px}
+.badge{display:flex;gap:4px;flex:none}
+.badge i{display:block;width:5px;height:22px;border-radius:2px;background:var(--case3);opacity:.55}
+.led{width:16px;height:16px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 35%,#ffe2b0,var(--amber) 55%,#6a3b00);box-shadow:0 0 10px var(--amber),0 0 0 3px var(--case2),0 0 0 4px var(--case3)}
+.win .led{background:radial-gradient(circle at 35% 35%,#d4ffe0,var(--ph) 55%,#0b5a25);box-shadow:0 0 14px var(--ph),0 0 0 3px var(--case2),0 0 0 4px var(--case3)}
+.keys{display:flex;gap:6px;flex:1;flex-wrap:wrap;justify-content:center}
+button{min-height:44px;min-width:44px;padding:0 4px;border-radius:7px;border:1px solid #6f6550;background:linear-gradient(#efe7d2,#cfc4a7);color:#3a3326;cursor:pointer;box-shadow:inset 0 -4px 0 #b3a78a,inset 0 1px 0 #fffaf0,0 3px 0 #6f6550,0 5px 6px #0006;font:28px/1 VT323,ui-monospace,monospace;display:grid;place-items:center}
+button:active{transform:translateY(3px);box-shadow:inset 0 -1px 0 #b3a78a,0 0 0 #6f6550,0 1px 2px #0006}
+button:focus-visible{outline:3px solid var(--ph);outline-offset:3px}
+button svg{width:22px;height:22px}
+.keys button{min-width:40px}
+.keys button.cur{background:linear-gradient(#3a5f43,#203a28);color:var(--ph);border-color:#0d1f12;box-shadow:inset 0 -4px 0 #0d2614,0 3px 0 #0d1f12,0 0 12px #5dff8f55}
+.keys button.done{color:#1a7a3c}
+.keys button.cur.done{color:var(--ph)}
+.feet{height:14px;margin:0 auto;max-width:300px;border-radius:0 0 18px 18px;background:linear-gradient(var(--case3),#5f5643)}
+.sw{cursor:pointer}
+.solved .sw{cursor:default}
+.flow{stroke-dasharray:5 11;animation:flow .7s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-16}}
+@keyframes hum{0%,100%{opacity:1}50%{opacity:.93}}
+.screen{animation:hum 3.2s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.flow,.screen{animation:none}}
+@media(max-width:600px){.screen{aspect-ratio:3/4}.mon{padding:14px 12px 0;border-radius:18px 18px 14px 14px}.bezel{padding:10px;border-radius:16px}.chin{gap:8px}.badge{display:none}}
+</style>
+
+<div class="mon" id="cab">
+  <div class="bezel">
+    <div class="screen">
+      <div class="board" id="board"><svg id="svg" aria-label="Circuit"></svg></div>
+      <div class="vault" id="vault"><svg id="vsvg" viewBox="0 0 640 540" aria-label="Final code"></svg></div>
+    </div>
+  </div>
+  <div class="chin">
+    <div class="badge" aria-hidden="true"><i></i><i></i><i></i></div>
+    <button id="reset" aria-label="Reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 3v5h5"/></svg></button>
+    <div class="keys" id="dots"></div>
+    <button id="next" aria-label="Next" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M12 5l7 7-7 7"/></svg></button>
+    <div class="led" id="led" role="img" aria-label="Power"></div>
+  </div>
+</div>
+<div class="feet"></div>
+
+<script>
+{
+// Tab 5 shows this sum with blanks; players work out 54 + 205 + 933 + 218 + 451 = 1861, lock code 861.
+const TERMS=[[2,'r'],[3,'d'],[3,'r'],[4,'d'],[4,'r']];
+const G = {AND:a=>a[0]&a[1], OR:a=>a[0]|a[1], XOR:a=>a[0]^a[1], NOT:a=>1-a[0], NAND:a=>1-(a[0]&a[1]), NOR:a=>1-(a[0]|a[1])};
+const LEVELS = [
+ {nodes:{
+  A:{t:'in',x:0}, B:{t:'in',x:.25}, C:{t:'in',x:.5}, D:{t:'in',x:.75}, E:{t:'in',x:1},
+  g1:{t:'AND',in:['A','B'],x:.125}, g2:{t:'XOR',in:['C','D'],x:.625}, g3:{t:'NOT',in:['E'],x:1},
+  L1:{t:'out',in:['g1'],x:.125,want:1}, L2:{t:'out',in:['g2'],x:.625,want:1}, L3:{t:'out',in:['g3'],x:1,want:1}}},
+ {W:440,rh:118,nodes:{
+  A:{t:'in',x:0}, B:{t:'in',x:.2}, C:{t:'in',x:.4}, D:{t:'in',x:.6}, E:{t:'in',x:.8}, F:{t:'in',x:1},
+  g1:{t:'AND',in:['A','B'],x:.1}, g2:{t:'XOR',in:['B','C'],x:.3}, g7:{t:'XOR',in:['C','D'],x:.5}, g3:{t:'XOR',in:['D','E'],x:.7}, g4:{t:'NOT',in:['F'],x:1},
+  g5:{t:'AND',in:['g1','g2'],x:.15}, g10:{t:'AND',in:['g7','g4'],x:.6}, g6:{t:'XOR',in:['g3','g4'],x:.88},
+  g8:{t:'AND',in:['g5','g6'],x:.15,row:3}, g9:{t:'XOR',in:['g2','g3'],x:.4,row:3},
+  L1:{t:'out',in:['g8'],x:.15,want:1}, L2:{t:'out',in:['g9'],x:.4,want:1}, L3:{t:'out',in:['g10'],x:.7,want:1}}},
+ {abs:1,W:1500,H:1500,minPx:820,nodes:{
+  T0:{t:'in',X:450,Y:96},
+  T1:{t:'in',X:530,Y:96},
+  T2:{t:'in',X:610,Y:96},
+  T3:{t:'in',X:690,Y:96},
+  T4:{t:'in',X:770,Y:96},
+  T5:{t:'in',X:850,Y:96},
+  T6:{t:'in',X:930,Y:96},
+  T7:{t:'in',X:1010,Y:96},
+  T8:{t:'in',X:1090,Y:96},
+  T9:{t:'in',X:1170,Y:96},
+  L0:{t:'in',X:96,Y:450,dir:'r'},
+  L1:{t:'in',X:96,Y:530,dir:'r'},
+  L2:{t:'in',X:96,Y:610,dir:'r'},
+  L3:{t:'in',X:96,Y:690,dir:'r'},
+  L4:{t:'in',X:96,Y:770,dir:'r'},
+  L5:{t:'in',X:96,Y:850,dir:'r'},
+  L6:{t:'in',X:96,Y:930,dir:'r'},
+  L7:{t:'in',X:96,Y:1010,dir:'r'},
+  L8:{t:'in',X:96,Y:1090,dir:'r'},
+  L9:{t:'in',X:96,Y:1170,dir:'r'},
+  tA0:{t:'AND',in:['T0','T1'],X:490,Y:205},
+  tA1:{t:'XOR',in:['T1','T2'],X:570,Y:205},
+  tA2:{t:'XOR',in:['T2','T3'],X:650,Y:205},
+  tA3:{t:'XOR',in:['T3','T4'],X:730,Y:205},
+  tA4:{t:'XOR',in:['T4','T5'],X:810,Y:205},
+  tA5:{t:'XOR',in:['T5','T6'],X:890,Y:205},
+  tA6:{t:'XOR',in:['T6','T7'],X:970,Y:205},
+  tA7:{t:'XOR',in:['T7','T8'],X:1050,Y:205},
+  tC0:{t:'AND',in:['tA0','T2'],X:610,Y:345},
+  tC1:{t:'XOR',in:['tA1','T3'],X:690,Y:345},
+  tN1:{t:'NOT',in:['tC1'],X:690,Y:445},
+  tC2:{t:'XOR',in:['tA2','T4'],X:770,Y:345},
+  tN2:{t:'NOT',in:['tC2'],X:770,Y:445},
+  tC3:{t:'XOR',in:['tA3','T5'],X:850,Y:345},
+  tC4:{t:'XOR',in:['tA4','T6'],X:930,Y:345},
+  tC5:{t:'XOR',in:['tA5','T7'],X:1010,Y:345},
+  tC6:{t:'XOR',in:['tA6','T8'],X:1090,Y:345},
+  tC7:{t:'XOR',in:['tA7','T9'],X:1170,Y:345},
+  tN7:{t:'NOT',in:['tC7'],X:1170,Y:445},
+  tE0:{t:'AND',in:['tC0','tN1'],X:650,Y:550},
+  tE1:{t:'AND',in:['tN2','tC3'],X:810,Y:550},
+  tE2:{t:'AND',in:['tC4','tC5'],X:970,Y:550},
+  tE3:{t:'AND',in:['tC6','tN7'],X:1130,Y:550},
+  lA0:{t:'XOR',in:['L0','L1'],X:205,Y:490,dir:'r'},
+  lA1:{t:'XOR',in:['L1','L2'],X:205,Y:570,dir:'r'},
+  lA2:{t:'XOR',in:['L2','L3'],X:205,Y:650,dir:'r'},
+  lA3:{t:'XOR',in:['L3','L4'],X:205,Y:730,dir:'r'},
+  lA4:{t:'XOR',in:['L4','L5'],X:205,Y:810,dir:'r'},
+  lA5:{t:'XOR',in:['L5','L6'],X:205,Y:890,dir:'r'},
+  lA6:{t:'XOR',in:['L6','L7'],X:205,Y:970,dir:'r'},
+  lA7:{t:'XOR',in:['L7','L8'],X:205,Y:1050,dir:'r'},
+  lC0:{t:'XOR',in:['lA0','L2'],X:345,Y:610,dir:'r'},
+  lC1:{t:'XOR',in:['lA1','L3'],X:345,Y:690,dir:'r'},
+  lN1:{t:'NOT',in:['lC1'],X:445,Y:690,dir:'r'},
+  lC2:{t:'XOR',in:['lA2','L4'],X:345,Y:770,dir:'r'},
+  lN2:{t:'NOT',in:['lC2'],X:445,Y:770,dir:'r'},
+  lC3:{t:'XOR',in:['lA3','L5'],X:345,Y:850,dir:'r'},
+  lC4:{t:'XOR',in:['lA4','L6'],X:345,Y:930,dir:'r'},
+  lC5:{t:'AND',in:['lA5','L7'],X:345,Y:1010,dir:'r'},
+  lC6:{t:'XOR',in:['lA6','L8'],X:345,Y:1090,dir:'r'},
+  lN6:{t:'NOT',in:['lC6'],X:445,Y:1090,dir:'r'},
+  lC7:{t:'AND',in:['lA7','L9'],X:345,Y:1170,dir:'r'},
+  lE0:{t:'AND',in:['lC0','lN1'],X:550,Y:650,dir:'r'},
+  lE1:{t:'AND',in:['lN2','lC3'],X:550,Y:810,dir:'r'},
+  lE2:{t:'AND',in:['lC4','lC5'],X:550,Y:970,dir:'r'},
+  lE3:{t:'AND',in:['lN6','lC7'],X:550,Y:1130,dir:'r'},
+  X0:{t:'AND',in:['tE0','lE3'],X:650,Y:1260},
+  Y0:{t:'AND',in:['lE0','tE3'],X:1260,Y:650,dir:'r'},
+  X1:{t:'AND',in:['tE1','lE2'],X:810,Y:1260},
+  Y1:{t:'AND',in:['lE1','tE2'],X:1260,Y:810,dir:'r'},
+  X2:{t:'AND',in:['tE2','lE1'],X:970,Y:1260},
+  Y2:{t:'AND',in:['lE2','tE1'],X:1260,Y:970,dir:'r'},
+  X3:{t:'AND',in:['tE3','lE0'],X:1130,Y:1260},
+  Y3:{t:'AND',in:['lE3','tE0'],X:1260,Y:1130,dir:'r'},
+  P0:{t:'AND',in:['X0','X1'],X:730,Y:1350},
+  P1:{t:'AND',in:['X2','X3'],X:1050,Y:1350},
+  Q0:{t:'AND',in:['Y0','Y1'],X:1350,Y:730,dir:'r'},
+  Q1:{t:'AND',in:['Y2','Y3'],X:1350,Y:1050,dir:'r'},
+  O1:{t:'out',in:['P0'],X:730,Y:1430,want:1},
+  O2:{t:'out',in:['P1'],X:1050,Y:1430,want:1},
+  O3:{t:'out',in:['Q0'],X:1430,Y:730,dir:'r',want:1},
+  O4:{t:'out',in:['Q1'],X:1430,Y:1050,dir:'r',want:1}}},
+ {abs:1,W:1580,H:1580,minPx:820,nodes:{
+  T0:{t:'in',X:450,Y:96},
+  T1:{t:'in',X:530,Y:96},
+  T2:{t:'in',X:610,Y:96},
+  T3:{t:'in',X:690,Y:96},
+  T4:{t:'in',X:770,Y:96},
+  T5:{t:'in',X:850,Y:96},
+  T6:{t:'in',X:930,Y:96},
+  T7:{t:'in',X:1010,Y:96},
+  T8:{t:'in',X:1090,Y:96},
+  T9:{t:'in',X:1170,Y:96},
+  L0:{t:'in',X:96,Y:450,dir:'r'},
+  L1:{t:'in',X:96,Y:530,dir:'r'},
+  L2:{t:'in',X:96,Y:610,dir:'r'},
+  L3:{t:'in',X:96,Y:690,dir:'r'},
+  L4:{t:'in',X:96,Y:770,dir:'r'},
+  L5:{t:'in',X:96,Y:850,dir:'r'},
+  L6:{t:'in',X:96,Y:930,dir:'r'},
+  L7:{t:'in',X:96,Y:1010,dir:'r'},
+  L8:{t:'in',X:96,Y:1090,dir:'r'},
+  L9:{t:'in',X:96,Y:1170,dir:'r'},
+  tA0:{t:'XOR',in:['T0','T1'],X:490,Y:205},
+  tA1:{t:'AND',in:['T1','T2'],X:570,Y:205},
+  tA2:{t:'AND',in:['T2','T3'],X:650,Y:205},
+  tA3:{t:'XOR',in:['T3','T4'],X:730,Y:205},
+  tA4:{t:'XOR',in:['T4','T5'],X:810,Y:205},
+  tA5:{t:'XOR',in:['T5','T6'],X:890,Y:205},
+  tA6:{t:'XOR',in:['T6','T7'],X:970,Y:205},
+  tA7:{t:'XOR',in:['T7','T8'],X:1050,Y:205},
+  tC0:{t:'XOR',in:['tA0','T2'],X:610,Y:345},
+  tN0:{t:'NOT',in:['tC0'],X:610,Y:445},
+  tC1:{t:'AND',in:['tA1','T3'],X:690,Y:345},
+  tC2:{t:'XOR',in:['tA2','T4'],X:770,Y:345},
+  tC3:{t:'XOR',in:['tA3','T5'],X:850,Y:345},
+  tC4:{t:'XOR',in:['tA4','T6'],X:930,Y:345},
+  tN4:{t:'NOT',in:['tC4'],X:930,Y:445},
+  tC5:{t:'XOR',in:['tA5','T7'],X:1010,Y:345},
+  tN5:{t:'NOT',in:['tC5'],X:1010,Y:445},
+  tC6:{t:'XOR',in:['tA6','T8'],X:1090,Y:345},
+  tC7:{t:'XOR',in:['tA7','T9'],X:1170,Y:345},
+  tN7:{t:'NOT',in:['tC7'],X:1170,Y:445},
+  tE0:{t:'AND',in:['tN0','tC1'],X:650,Y:550},
+  tE1:{t:'AND',in:['tC2','tC3'],X:810,Y:550},
+  tE2:{t:'AND',in:['tN4','tN5'],X:970,Y:550},
+  tE3:{t:'AND',in:['tC6','tN7'],X:1130,Y:550},
+  lA0:{t:'XOR',in:['L0','L1'],X:205,Y:490,dir:'r'},
+  lA1:{t:'XOR',in:['L1','L2'],X:205,Y:570,dir:'r'},
+  lA2:{t:'XOR',in:['L2','L3'],X:205,Y:650,dir:'r'},
+  lA3:{t:'XOR',in:['L3','L4'],X:205,Y:730,dir:'r'},
+  lA4:{t:'XOR',in:['L4','L5'],X:205,Y:810,dir:'r'},
+  lA5:{t:'XOR',in:['L5','L6'],X:205,Y:890,dir:'r'},
+  lA6:{t:'XOR',in:['L6','L7'],X:205,Y:970,dir:'r'},
+  lA7:{t:'XOR',in:['L7','L8'],X:205,Y:1050,dir:'r'},
+  lC0:{t:'XOR',in:['lA0','L2'],X:345,Y:610,dir:'r'},
+  lC1:{t:'AND',in:['lA1','L3'],X:345,Y:690,dir:'r'},
+  lC2:{t:'XOR',in:['lA2','L4'],X:345,Y:770,dir:'r'},
+  lN2:{t:'NOT',in:['lC2'],X:445,Y:770,dir:'r'},
+  lC3:{t:'AND',in:['lA3','L5'],X:345,Y:850,dir:'r'},
+  lC4:{t:'XOR',in:['lA4','L6'],X:345,Y:930,dir:'r'},
+  lN4:{t:'NOT',in:['lC4'],X:445,Y:930,dir:'r'},
+  lC5:{t:'XOR',in:['lA5','L7'],X:345,Y:1010,dir:'r'},
+  lN5:{t:'NOT',in:['lC5'],X:445,Y:1010,dir:'r'},
+  lC6:{t:'AND',in:['lA6','L8'],X:345,Y:1090,dir:'r'},
+  lC7:{t:'XOR',in:['lA7','L9'],X:345,Y:1170,dir:'r'},
+  lE0:{t:'AND',in:['lC0','lC1'],X:550,Y:650,dir:'r'},
+  lE1:{t:'AND',in:['lN2','lC3'],X:550,Y:810,dir:'r'},
+  lE2:{t:'AND',in:['lN4','lN5'],X:550,Y:970,dir:'r'},
+  lE3:{t:'AND',in:['lC6','lC7'],X:550,Y:1130,dir:'r'},
+  X0:{t:'AND',in:['tE0','lE3'],X:650,Y:1260},
+  Y0:{t:'AND',in:['lE0','tE3'],X:1260,Y:650,dir:'r'},
+  X1:{t:'AND',in:['tE1','lE2'],X:810,Y:1260},
+  Y1:{t:'AND',in:['lE1','tE2'],X:1260,Y:810,dir:'r'},
+  X2:{t:'AND',in:['tE2','lE1'],X:970,Y:1260},
+  Y2:{t:'AND',in:['lE2','tE1'],X:1260,Y:970,dir:'r'},
+  X3:{t:'AND',in:['tE3','lE0'],X:1130,Y:1260},
+  Y3:{t:'AND',in:['lE3','tE0'],X:1260,Y:1130,dir:'r'},
+  P0:{t:'AND',in:['X0','X1'],X:730,Y:1350},
+  P1:{t:'AND',in:['X2','X3'],X:1050,Y:1350},
+  Q0:{t:'AND',in:['Y0','Y1'],X:1350,Y:730,dir:'r'},
+  Q1:{t:'AND',in:['Y2','Y3'],X:1350,Y:1050,dir:'r'},
+  M:{t:'AND',in:['P0','P1'],X:890,Y:1430},
+  Nn:{t:'AND',in:['Q0','Q1'],X:1430,Y:890,dir:'r'},
+  K:{t:'AND',in:['X3','Y3'],X:1350,Y:1350,dir:'r'},
+  O1:{t:'out',in:['M'],X:890,Y:1510,want:1},
+  O2:{t:'out',in:['Nn'],X:1510,Y:890,dir:'r',want:1},
+  O3:{t:'out',in:['K'],X:1430,Y:1350,dir:'r',want:1}}}
+];
+// Progress lives only in memory: every fresh open starts unsolved; switching tabs keeps each circuit's state.
+let done=[]; const states={}; const VAULT=LEVELS.length;
+let lv=0, sw={}, sk={};
+const $=id=>document.getElementById(id);
+const svg=$('svg');
+const PH='var(--ph)', PH2='var(--ph2)', PH3='var(--ph3)';
+
+// Gate symbols drawn pointing right in local coords (inputs at x=-27, output at x=27), rotated to point down.
+const SHAPE={
+  AND:{body:'M-18 -16H0A16 16 0 0 1 0 16H-18Z',end:16},
+  XOR:{body:'M-13 -16Q-3 0 -13 16Q9 16 20 0Q9 -16 -13 -16Z',end:20,extra:'M-23 -16Q-13 0 -23 16'},
+  NOT:{body:'M-16 -15L12 0L-16 15Z',end:12,bub:1}
+};
+function gateSVG(type,n,x,y,live){
+  const rot=n.dir==='r'?0:90, s=SHAPE[type], ink=live?PH:PH2;
+  const ins=n.in.length>1?[-8,8]:[0], e=s.end+(s.bub?8:0);
+  let g=`<path d="${ins.map(o=>`M-27 ${o}H${type==='XOR'?-20:-16}`).join('')}M${e-2} 0H27" stroke="${ink}" stroke-width="2.4"/>`;
+  if(s.extra) g+=`<path d="${s.extra}" fill="none" stroke="${ink}" stroke-width="2.4"/>`;
+  g+=`<path d="${s.body}" fill="${live?'#0b3a1b':'#031409'}" stroke="${ink}" stroke-width="2.4" stroke-linejoin="round"/>`;
+  if(s.bub) g+=`<circle cx="${s.end+4}" cy="0" r="4" fill="#031409" stroke="${ink}" stroke-width="2.2"/>`;
+  return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(1.25)" stroke-linecap="round" ${live?'filter="url(#glow)"':''}>${g}</g>`;
+}
+function arrowSVG(x1,y1,x2,y2){
+  const dx=Math.sign(x2-x1), dy=Math.sign(y2-y1), h=14;
+  return `<g stroke="${PH}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"><path d="M${x1} ${y1}L${x2} ${y2}"/><path d="M${x2-dx*h-dy*h*.6} ${y2-dy*h-dx*h*.6}L${x2} ${y2}L${x2-dx*h+dy*h*.6} ${y2-dy*h+dx*h*.6}"/></g>`;
+}
+
+function depthMap(L){
+  const d={}, N=L.nodes;
+  const f=id=>{ if(id in d) return d[id]; const n=N[id]; return d[id]= n.t==='in'?(n.r||0):Math.max(n.row||0,1+Math.max(...n.in.map(f))); };
+  Object.keys(N).forEach(f);
+  const max=Math.max(...Object.keys(N).filter(k=>N[k].t!=='out').map(k=>d[k]));
+  Object.keys(N).forEach(k=>{ if(N[k].t==='out') d[k]=max+1; });
+  return d;
+}
+function evaluate(L){
+  const v={}, N=L.nodes;
+  const f=id=>{ if(id in v) return v[id]; const n=N[id];
+    if(n.t==='in') return v[id]=sw[id];
+    if(n.t==='out') return v[id]=f(n.in[0]);
+    return v[id]=G[n.t](n.in.map(f)); };
+  Object.keys(N).forEach(f);
+  return v;
+}
+function load(i, fresh){
+  lv=i;
+  try{ history.replaceState(null,'','#level-'+(i+1)); }catch(e){}
+  if(i===VAULT) return renderVault();
+  const L=LEVELS[i];
+  if(fresh || !states[i]){ const nsw={};
+    for(const [k,n] of Object.entries(L.nodes)) if(n.t==='in') nsw[k]=0;
+    states[i]={sw:nsw}; }
+  sw=states[i].sw;
+  render();
+}
+function dots(){
+  const n=LEVELS.length+1;
+  $('dots').innerHTML=Array.from({length:n},(_,i)=>`<button data-go="${i}" class="${i===lv?'cur':''} ${done.includes(i)||(i===VAULT&&done.length===LEVELS.length)?'done':''}" aria-label="${i===VAULT?'Code':'Circuit '+(i+1)}">${i+1}</button>`).join('');
+}
+function renderVault(){
+  $('board').hidden=true; $('reset').hidden=true; $('next').hidden=true;
+  $('cab').classList.toggle('win',done.length===LEVELS.length);
+  const key=(x,y,n,dir)=>`<g transform="translate(${x} ${y})"><rect x="-28" y="-30" width="56" height="60" rx="8" fill="#062a12" stroke="${PH}" stroke-width="3"/>
+    <text y="17" text-anchor="middle" font-family="VT323,monospace" font-size="52" fill="${PH}">${n}</text>
+    ${dir==='r'?arrowSVG(38,0,78,0):arrowSVG(58,-22,58,22)}</g>`;
+  const plus=(x,y)=>`<path d="M${x-12} ${y}H${x+12}M${x} ${y-12}V${y+12}" stroke="${PH}" stroke-width="4" stroke-linecap="round"/>`;
+  // row 1: 2→ + 3↓ + 3→ ; row 2: + 4↓ + 4→ ; row 3: = _ ◯ ◯ ◯ lock
+  const T=TERMS; let g='';
+  const r1=[70,265,460], r2=[205,400];
+  g+=key(r1[0],70,...T[0])+plus(178,70)+key(r1[1],70,...T[1])+plus(372,70)+key(r1[2],70,...T[2]);
+  g+=plus(110,185)+key(r2[0],185,...T[3])+plus(310,185)+key(r2[1],185,...T[4]);
+  g+=`<path d="M78 300H118M78 318H118" stroke="${PH}" stroke-width="5" stroke-linecap="round"/>`;
+  const bx=[190,290,390,490];
+  bx.forEach((x,i)=>{ g+=`<path d="M${x-30} 345H${x+30}" stroke="${PH}" stroke-width="5" stroke-linecap="round"/>`;
+    if(i>0) g+=`<circle cx="${x}" cy="318" r="44" fill="none" stroke="${PH}" stroke-width="3"/>`; });
+  g+=`<g transform="translate(580 318)" fill="none" stroke="${PH}" stroke-width="4" stroke-linejoin="round"><path d="M-13 -6v-10a13 13 0 0 1 26 0v10"/><rect x="-19" y="-6" width="38" height="30" rx="4" fill="#062a12"/><circle cy="6" r="4" fill="${PH}" stroke="none"/><path d="M0 9v7"/></g>`;
+  // legend: switches read as binary, e.g. ON OFF ON -> 101 -> 5
+  g+=`<path d="M60 392H580" stroke="${PH2}" stroke-width="2" stroke-dasharray="6 8"/>`;
+  const mini=(x,on)=>`<g><text x="${x}" y="446" text-anchor="middle" font-family="VT323,monospace" font-size="34" fill="${on?PH:PH2}">${on?1:0}</text>
+    <rect x="${x-15}" y="458" width="30" height="50" rx="5" fill="#031409" stroke="${on?PH:PH2}" stroke-width="2.4"/>
+    <rect x="${x-10}" y="${on?464:484}" width="20" height="18" rx="3" fill="${on?PH:'#031409'}" stroke="${on?PH:PH2}" stroke-width="2"/></g>`;
+  g+=arrowSVG(200,414,330,414)+mini(215,1)+mini(265,0)+mini(315,1);
+  g+=`<path d="M372 474H404M372 490H404" stroke="${PH}" stroke-width="5" stroke-linecap="round"/>`;
+  g+=`<text x="455" y="500" text-anchor="middle" font-family="VT323,monospace" font-size="64" fill="${PH}">5</text>`;
+  $('vsvg').innerHTML=`<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g filter="url(#glow)">${g}</g>`;
+  $('vault').classList.add('show');
+  dots();
+}
+function nextTarget(){ for(let i=0;i<LEVELS.length;i++) if(!done.includes(i)) return i; return VAULT; }
+const DEFS=`<defs>
+  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <radialGradient id="lamp"><stop offset="0" stop-color="#eafff0"/><stop offset=".45" stop-color="#5dff8f"/><stop offset="1" stop-color="#1f8a45"/></radialGradient>
+  <radialGradient id="halo"><stop offset="0" stop-color="#5dff8f" stop-opacity=".55"/><stop offset="1" stop-color="#5dff8f" stop-opacity="0"/></radialGradient>
+  <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="#0f4a22"/></pattern>
+</defs>`;
+function render(){
+  const L=LEVELS[lv], N=L.nodes, d=depthMap(L), v=evaluate(L);
+  const top=L.abs?0:84, rows=Math.max(...Object.values(d))+1, W=L.W||360, px=L.px||46, rh=L.rh||100, H=L.H||top+(rows-1)*rh+60;
+  const P={}; for(const k in N) P[k]=L.abs?{x:N[k].X,y:N[k].Y}:{x:px+N[k].x*(W-2*px), y:top+d[k]*rh};
+  const outPort=k=>{ const r=N[k].dir==='r', o=N[k].t==='in'?34:32; return r?{x:P[k].x+o,y:P[k].y,dx:1,dy:0}:{x:P[k].x,y:P[k].y+o,dx:0,dy:1}; };
+  const inPort=(k,j)=>{ const n=N[k], r=n.dir==='r', o=n.t==='out'?24:32, off=n.t!=='out'&&n.in.length>1?(j?10:-10):0;
+    return r?{x:P[k].x-o,y:P[k].y+off,dx:1,dy:0}:{x:P[k].x+off,y:P[k].y-o,dx:0,dy:1}; };
+  let bg=`<rect x="-2000" y="-2000" width="${W+4000}" height="${H+4000}" fill="url(#grid)"/>`;
+  // reading arrows: right along the top row, down along the left column
+  const ins=Object.keys(N).filter(k=>N[k].t==='in'), tops=ins.filter(k=>N[k].dir!=='r'), lefts=ins.filter(k=>N[k].dir==='r');
+  if(tops.length){ const xs=tops.map(k=>P[k].x), y=P[tops[0]].y-74; bg+=arrowSVG(Math.min(...xs)-20,y,Math.max(...xs)+28,y); }
+  if(lefts.length){ const ys=lefts.map(k=>P[k].y), x=P[lefts[0]].x-76; bg+=arrowSVG(x,Math.min(...ys)-20,x,Math.max(...ys)+28); }
+  let wires='', flows='', parts='';
+  for(const k in N){ const n=N[k]; if(!n.in) continue;
+    n.in.forEach((src,j)=>{ const a=outPort(src), b=inPort(k,j), m=(a.y+b.y)/2;
+      const kk=Math.min(60,.45*Math.hypot(b.x-a.x,b.y-a.y)), dd=L.abs?`M${a.x} ${a.y}C${a.x+a.dx*kk} ${a.y+a.dy*kk} ${b.x-b.dx*kk} ${b.y-b.dy*kk} ${b.x} ${b.y}`:`M${a.x} ${a.y}C${a.x} ${m} ${b.x} ${m} ${b.x} ${b.y}`, on=v[src];
+      wires+=on?`<path d="${dd}" fill="none" stroke="${PH}" stroke-width="3" stroke-linecap="round" filter="url(#glow)"/>`:`<path d="${dd}" fill="none" stroke="${PH3}" stroke-width="5" stroke-linecap="round"/><path d="${dd}" fill="none" stroke="${PH2}" stroke-width="1.6" stroke-linecap="round"/>`;
+      if(on) flows+=`<path class="flow" d="${dd}" fill="none" stroke="#eafff0" stroke-width="1.6" stroke-linecap="round"/>`; }); }
+  for(const k in N){ const n=N[k], {x,y}=P[k], on=v[k];
+    if(n.t==='in'){
+      parts+=`<g class="sw" data-sw="${k}" role="button" tabindex="0" aria-label="Switch ${k} ${on?'on':'off'}"><g ${n.dir==='r'?`transform="rotate(-90 ${x} ${y})"`:''}>
+        <rect x="${x-21}" y="${y-36}" width="42" height="70" rx="6" fill="#031409" stroke="${on?PH:PH2}" stroke-width="2.4" ${on?'filter="url(#glow)"':''}/>
+        <rect x="${x-7}" y="${y-24}" width="14" height="44" rx="7" fill="none" stroke="${PH2}" stroke-width="1.6"/>
+        <rect x="${x-13}" y="${on?y-26:y+2}" width="26" height="22" rx="4" fill="${on?'url(#lamp)':'#031409'}" stroke="${on?PH:PH2}" stroke-width="2.4" ${on?'filter="url(#glow)"':''}/>
+        <rect x="${x-21}" y="${y-36}" width="42" height="70" fill="#0000"/></g>
+        <text x="${n.dir==='r'?x-50:x}" y="${n.dir==='r'?y+8:y-44}" text-anchor="middle" font-family="VT323,monospace" font-size="${L.abs?36:28}" fill="${on?PH:PH2}" ${on?'filter="url(#glow)"':''} pointer-events="none">${on?1:0}</text></g>`;
+    } else if(n.t==='out'){
+      parts+=`<g>${on?`<circle cx="${x}" cy="${y}" r="44" fill="url(#halo)"/>`:''}
+        <circle cx="${x}" cy="${y}" r="24" fill="#031409" stroke="${on?PH:PH2}" stroke-width="2.4"/>
+        <circle cx="${x}" cy="${y}" r="16" fill="${on?'url(#lamp)':'#062a12'}" stroke="${on?PH:PH2}" stroke-width="1.6" ${on?'filter="url(#glow)"':''}/>
+        <path d="M${x-6} ${y+3}q3-8 6 0t6 0" fill="none" stroke="${on?'#0b3a1b':PH2}" stroke-width="2"/></g>`;
+    } else parts+=gateSVG(n.t,n,x,y,on);
+  }
+  // every circuit is drawn on the same square screen; small ones get a margin so they don't balloon
+  const sc=document.querySelector('.screen').getBoundingClientRect(), r=sc.height/sc.width||1, small=innerWidth<640;
+  const BW=small?Math.max(W,H/r)+30:Math.max(W,H/r,820), BH=BW*r; svg.setAttribute('viewBox',`${(W-BW)/2} ${(H-BH)/2} ${BW} ${BH}`);
+  svg.innerHTML=DEFS+bg+wires+flows+parts;
+  const outs=Object.keys(N).filter(k=>N[k].t==='out'), win=outs.every(k=>v[k]===N[k].want);
+  if(win && !done.includes(lv)) done.push(lv);
+  $('board').hidden=false; $('vault').classList.remove('show'); $('reset').hidden=win; svg.classList.toggle('solved',win);
+  $('cab').classList.toggle('win',win); svg.style.minWidth=svg.style.minHeight=L.minPx?L.minPx+'px':'';
+  $('next').hidden=!win;
+  dots();
+}
+function act(t){
+  const s=t.closest('[data-sw]');
+  if(!s || lv===VAULT || done.includes(lv)) return;
+  sw[s.dataset.sw]^=1; render();
+}
+svg.addEventListener('click',e=>act(e.target));
+svg.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); act(e.target); } });
+$('reset').onclick=()=>{ if(lv!==VAULT && !done.includes(lv)) load(lv,true); };
+$('next').onclick=()=>load(nextTarget());
+$('dots').onclick=e=>{ const b=e.target.closest('[data-go]'); if(b) load(+b.dataset.go); };
+const fromHash=()=>{ const m=location.hash.match(/^#level-(\d+)$/); return m?Math.min(VAULT+1,Math.max(1,+m[1]))-1:null; };
+window.addEventListener('hashchange',()=>{ const i=fromHash(); if(i!==null && i!==lv) load(i); });
+load(fromHash()??0);
+let rsz; addEventListener('resize',()=>{ clearTimeout(rsz); rsz=setTimeout(()=>load(lv),150); });
+window.__LEVELS=LEVELS; window.__G=G;
+}
+</script>
